@@ -36,6 +36,7 @@ class attackShip:
 		self.control="ship"
 		self.bulletType=1
 		self.invisible=False
+		self.shieldTime=0
 
 	def shoot(self):
 		pass
@@ -77,6 +78,9 @@ class attackShip:
 		self.x=self.x+self.speed
 
 	def do(self):
+
+		if(self.shieldTime>0):
+			self.shieldTime=self.shieldTime-1
 
 		if(self.x<100):
 			self.x=100
@@ -163,6 +167,8 @@ def restart():
 	ship2.maxspeed=15
 	ship.invisible=False
 	ship2.invisible=False
+	ship.shieldTime=0
+	ship2.shieldTime=0
 
 #define objects
 ship=attackShip()
@@ -351,16 +357,43 @@ class Invisiblity(weapon):
 				self.state="inactive"
 				return
 
+class Shield(weapon):
+
+	def __init__(self,x1,y1,imname,type1):
+
+		super(Shield,self).__init__(x1,y1,imname,type1)
+
+	def isHit(self,bullet):
+
+		if self.state=="active" and bullet.x>self.x-self.xsize/2 and bullet.x<self.x+self.xsize/2 and bullet.y>self.y-self.ysize/2 and bullet.y<self.y+self.ysize/2:
+
+			if(bullet.ship=="ship1"):
+				ship.shieldTime=300
+				bullet.destroy()
+				self.state="inactive"
+				return
+
+			if(bullet.ship=="ship2"):
+				ship2.shieldTime=300
+				bullet.destroy()
+				self.state="inactive"
+				return
+
 def controlbullet(bullet1):
 
 	if bullet1.type==2:
 		control(ship)
 
 	if bullet1.x>ship2.x-50 and bullet1.x<ship2.x+50 and bullet1.y>ship2.y-50 and bullet1.y<ship2.y+50:
-			ship2.lives=ship2.lives-1
-			ship2.invisible=False
-			print("ship2 destroyed")
-			bullet1.destroy()
+			if ship2.shieldTime>0:
+				ship2.shieldTime=0
+				print("ship2 shield blocked")
+				bullet1.destroy()
+			else:
+				ship2.lives=ship2.lives-1
+				ship2.invisible=False
+				print("ship2 destroyed")
+				bullet1.destroy()
 
 	if bullet1.y<-100:
 		bullet1.destroy()
@@ -374,9 +407,13 @@ def controlbullet(bullet1):
 		pass
 	if pressed[pg.K_DOWN]:
 		if bullet1.x>ship2.x-100 and bullet1.x<ship2.x+100 and bullet1.y>ship2.y-100 and bullet1.y<ship2.y+100:
-			ship2.lives=ship2.lives-1
-			ship2.invisible=False
-			print("ship2 destroyed")
+			if ship2.shieldTime>0:
+				ship2.shieldTime=0
+				print("ship2 shield blocked")
+			else:
+				ship2.lives=ship2.lives-1
+				ship2.invisible=False
+				print("ship2 destroyed")
 		bullet1.destroy()
 	if pressed[pg.K_LEFT]:
 		bullet1.x=bullet1.x-bullet1.speedx
@@ -389,10 +426,15 @@ def controlbullet2(bullet1):
 		control2(ship2)
 
 	if bullet1.x>ship.x-50 and bullet1.x<ship.x+50 and bullet1.y>ship.y-50 and bullet1.y<ship.y+50:
-			ship.lives=ship.lives-1
-			ship.invisible=False
-			print("ship1 destroyed")
-			bullet1.destroy()
+			if ship.shieldTime>0:
+				ship.shieldTime=0
+				print("ship1 shield blocked")
+				bullet1.destroy()
+			else:
+				ship.lives=ship.lives-1
+				ship.invisible=False
+				print("ship1 destroyed")
+				bullet1.destroy()
 
 	if bullet1.y>win_y+100:
 		bullet1.destroy()
@@ -406,9 +448,13 @@ def controlbullet2(bullet1):
 		pass
 	if pressed[pg.K_s]:
 		if bullet1.x>ship.x-100 and bullet1.x<ship.x+100 and bullet1.y>ship.y-100 and bullet1.y<ship.y+100:
-			ship.lives=ship.lives-1
-			ship.invisible=False
-			print("ship1 destroyed")
+			if ship.shieldTime>0:
+				ship.shieldTime=0
+				print("ship1 shield blocked")
+			else:
+				ship.lives=ship.lives-1
+				ship.invisible=False
+				print("ship1 destroyed")
 		bullet1.destroy()
 	if pressed[pg.K_a]:
 		bullet1.x=bullet1.x-bullet1.speedx
@@ -495,6 +541,7 @@ weapon2=weapon(win_x/2+100,win_y/2,'missile.png',1)
 health=Health(win_x/2+100,win_y/2,'sky.png',3)
 boost=Boost(win_x/2+100,win_y/2,'ship.png',4)
 invisiblity=Invisiblity(win_x/2+100,win_y/2,'space.png',5)
+shield=Shield(win_x/2+100,win_y/2,'jug.png',6)
 
 #menu
 quit=False
@@ -543,7 +590,7 @@ while not done and not quit:
 	if count%60==0:
 
 		if(random.choice(range(0,1000))<200 and newweapon.state=="inactive"):
-			newweapon=random.choice([weapon1,weapon2,health,boost,invisiblity])
+			newweapon=random.choice([weapon1,weapon2,health,boost,invisiblity,shield])
 			newweapon.y=win_y/2
 			newweapon.x=random.choice([0,win_x])
 
@@ -592,7 +639,13 @@ while not done and not quit:
 
 	if ship2.invisible==False:
 		disp(ship2)
-	
+
+	if ship.shieldTime>0:
+		pg.draw.circle(screen,(0,200,255),(int(ship.x),int(ship.y)),45,3)
+
+	if ship2.shieldTime>0:
+		pg.draw.circle(screen,(0,200,255),(int(ship2.x),int(ship2.y)),45,3)
+
 	manageWeapon(newweapon)
 
 	checkwin()
