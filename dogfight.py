@@ -167,6 +167,18 @@ def restart():
 	ship2.invisible=False
 	ship.homingAmmo=0
 	ship2.homingAmmo=0
+	ship.control="ship"
+	ship2.control="ship"
+	ship.speed=0
+	ship2.speed=0
+	ship.direction="none"
+	ship2.direction="none"
+	shot=globals().get("Bullet")
+	if shot is not None:
+		shot.destroy()
+	shot=globals().get("Bullet2")
+	if shot is not None:
+		shot.destroy()
 
 #define objects
 ship=attackShip()
@@ -692,7 +704,8 @@ while not done and not quit:
 	if ship.control=="bullet":
 		ship.do()
 		controlbullet(Bullet)
-		newweapon.isHit(Bullet)
+		if Bullet.state!="destroyed":
+			newweapon.isHit(Bullet)
 		disp(Bullet)
 		if Bullet.state=="destroyed":
 			ship.control="ship"
@@ -700,7 +713,8 @@ while not done and not quit:
 	if ship2.control=="bullet":
 		ship2.do()
 		controlbullet2(Bullet2)
-		newweapon.isHit(Bullet2)
+		if Bullet2.state!="destroyed":
+			newweapon.isHit(Bullet2)
 		disp(Bullet2)
 		if Bullet2.state=="destroyed":
 			ship2.control="ship"
