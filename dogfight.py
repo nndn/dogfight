@@ -1,5 +1,6 @@
 import pygame as pg
 import random
+import math
 
 pg.init()
 screen=pg.display.set_mode((0,0),pg.FULLSCREEN)
@@ -36,6 +37,7 @@ class attackShip:
 		self.control="ship"
 		self.bulletType=1
 		self.invisible=False
+		self.homingAmmo=0
 
 	def shoot(self):
 		pass
@@ -163,6 +165,8 @@ def restart():
 	ship2.maxspeed=15
 	ship.invisible=False
 	ship2.invisible=False
+	ship.homingAmmo=0
+	ship2.homingAmmo=0
 
 #define objects
 ship=attackShip()
@@ -236,6 +240,48 @@ class bullet2(bullet):
 		self.speedx=0
 		self.speedy=50
 		self.type=2
+
+class HomingMissile(bullet):
+
+	def __init__(self,ownerId):
+
+		super(HomingMissile,self).__init__()
+		self.type=6
+		self.speed=14
+		self.turnRate=5
+		self.life=180
+		self.angle=-90 if ownerId=="ship1" else 90
+		self.baseImage=self.image
+		self.trail=[]
+
+	def drawTrail(self):
+
+		for i,point in enumerate(self.trail):
+			fade=(i+1)/len(self.trail)
+			radius=int(2+5*fade)
+			colour=(int(80+175*fade),int(40+110*fade),20)
+			pg.draw.circle(screen,colour,(int(point[0]),int(point[1])),radius)
+
+	def step(self,target):
+
+		self.life=self.life-1
+		self.trail.append((self.x,self.y))
+		if len(self.trail)>16:
+			self.trail.pop(0)
+		self.drawTrail()
+		dx=target.x-self.x
+		dy=target.y-self.y
+		desired=math.degrees(math.atan2(dy,dx))
+		diff=(desired-self.angle+180)%360-180
+		if diff>self.turnRate:
+			diff=self.turnRate
+		if diff<-self.turnRate:
+			diff=-self.turnRate
+		self.angle=self.angle+diff
+		rad=math.radians(self.angle)
+		self.x=self.x+math.cos(rad)*self.speed
+		self.y=self.y+math.sin(rad)*self.speed
+		self.image=pg.transform.rotate(self.baseImage,-90-self.angle)
 
 class weapon:
 
@@ -351,7 +397,60 @@ class Invisiblity(weapon):
 				self.state="inactive"
 				return
 
+class Homing(weapon):
+
+	def __init__(self,x1,y1,imname,type1):
+
+		super(Homing,self).__init__(x1,y1,imname,type1)
+
+	def getWeapon(self,someship):
+
+		someship.homingAmmo=3
+
+def drawLock(target):
+
+	if target.invisible:
+		return
+	x=int(target.x)
+	y=int(target.y)
+	r=42
+	l=14
+	colour=(255,80,80)
+	pg.draw.line(screen,colour,(x-r,y-r),(x-r+l,y-r),2)
+	pg.draw.line(screen,colour,(x-r,y-r),(x-r,y-r+l),2)
+	pg.draw.line(screen,colour,(x+r,y-r),(x+r-l,y-r),2)
+	pg.draw.line(screen,colour,(x+r,y-r),(x+r,y-r+l),2)
+	pg.draw.line(screen,colour,(x-r,y+r),(x-r+l,y+r),2)
+	pg.draw.line(screen,colour,(x-r,y+r),(x-r,y+r-l),2)
+	pg.draw.line(screen,colour,(x+r,y+r),(x+r-l,y+r),2)
+	pg.draw.line(screen,colour,(x+r,y+r),(x+r,y+r-l),2)
+
+def homingStep(bullet1,target):
+
+	if bullet1.state=="destroyed":
+		return
+
+	if bullet1.x>target.x-50 and bullet1.x<target.x+50 and bullet1.y>target.y-50 and bullet1.y<target.y+50:
+		target.lives=target.lives-1
+		target.invisible=False
+		print("homing missile hit "+target.id)
+		bullet1.destroy()
+		return
+
+	if bullet1.life<=0 or bullet1.x<0 or bullet1.x>win_x or bullet1.y<0 or bullet1.y>win_y:
+		bullet1.destroy()
+		return
+
+	drawLock(target)
+	bullet1.step(target)
+	if bullet1.life<=0:
+		bullet1.destroy()
+
 def controlbullet(bullet1):
+
+	if bullet1.type==6:
+		homingStep(bullet1,ship2)
+		return
 
 	if bullet1.type==2:
 		control(ship)
@@ -384,6 +483,10 @@ def controlbullet(bullet1):
 		bullet1.x=bullet1.x+bullet1.speedx
 
 def controlbullet2(bullet1):
+
+	if bullet1.type==6:
+		homingStep(bullet1,ship)
+		return
 
 	if bullet1.type==2:
 		control2(ship2)
@@ -420,6 +523,15 @@ def controlbullet2(bullet1):
 
 def createbullet(ship):
 
+	if ship.homingAmmo>0:
+
+		ship.homingAmmo=ship.homingAmmo-1
+		Bullet=HomingMissile(ship.id)
+		Bullet.x=ship.x
+		Bullet.y=ship.y
+		Bullet.ship=ship.id
+		return Bullet
+
 	if ship.bulletType==1:
 
 		Bullet=bullet()
@@ -450,6 +562,11 @@ def drawMenus():
 
 	screen.blit(text,(10,win_y-100))
 	screen.blit(num1,(35,win_y-60))
+
+	if ship.homingAmmo>0:
+		write("HOMING x"+str(ship.homingAmmo),170,int(win_y-60),(255,150,40),20)
+	if ship2.homingAmmo>0:
+		write("HOMING x"+str(ship2.homingAmmo),170,50,(255,150,40),20)
 
 def drawmap():
 
@@ -495,6 +612,7 @@ weapon2=weapon(win_x/2+100,win_y/2,'missile.png',1)
 health=Health(win_x/2+100,win_y/2,'sky.png',3)
 boost=Boost(win_x/2+100,win_y/2,'ship.png',4)
 invisiblity=Invisiblity(win_x/2+100,win_y/2,'space.png',5)
+homing=Homing(win_x/2+100,win_y/2,'battleship.png',6)
 
 #menu
 quit=False
@@ -543,7 +661,7 @@ while not done and not quit:
 	if count%60==0:
 
 		if(random.choice(range(0,1000))<200 and newweapon.state=="inactive"):
-			newweapon=random.choice([weapon1,weapon2,health,boost,invisiblity])
+			newweapon=random.choice([weapon1,weapon2,health,boost,invisiblity,homing])
 			newweapon.y=win_y/2
 			newweapon.x=random.choice([0,win_x])
 
