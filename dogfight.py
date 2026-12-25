@@ -351,6 +351,30 @@ class Invisiblity(weapon):
 				self.state="inactive"
 				return
 
+class Bomb(weapon):
+
+	def __init__(self,x1,y1,imname,type1):
+
+		super(Bomb,self).__init__(x1,y1,imname,type1)
+
+	def isHit(self,bullet):
+
+		if self.state=="active" and bullet.x>self.x-self.xsize/2 and bullet.x<self.x+self.xsize/2 and bullet.y>self.y-self.ysize/2 and bullet.y<self.y+self.ysize/2:
+
+			if(bullet.ship=="ship1"):
+				ship2.lives=ship2.lives-2
+				ship2.invisible=False
+				bullet.destroy()
+				self.state="inactive"
+				return
+
+			if(bullet.ship=="ship2"):
+				ship.lives=ship.lives-2
+				ship.invisible=False
+				bullet.destroy()
+				self.state="inactive"
+				return
+
 def controlbullet(bullet1):
 
 	if bullet1.type==2:
@@ -495,6 +519,7 @@ weapon2=weapon(win_x/2+100,win_y/2,'missile.png',1)
 health=Health(win_x/2+100,win_y/2,'sky.png',3)
 boost=Boost(win_x/2+100,win_y/2,'ship.png',4)
 invisiblity=Invisiblity(win_x/2+100,win_y/2,'space.png',5)
+bomb=Bomb(win_x/2+100,win_y/2,'explosion.png',7)
 
 #menu
 quit=False
@@ -543,7 +568,7 @@ while not done and not quit:
 	if count%60==0:
 
 		if(random.choice(range(0,1000))<200 and newweapon.state=="inactive"):
-			newweapon=random.choice([weapon1,weapon2,health,boost,invisiblity])
+			newweapon=random.choice([weapon1,weapon2,health,boost,invisiblity,bomb])
 			newweapon.y=win_y/2
 			newweapon.x=random.choice([0,win_x])
 
