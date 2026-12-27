@@ -515,6 +515,7 @@ while not done:
 	screen.blit(background,(0,0))
 	write("<<< DOGFIGHT >>>",int(win_x/2),int(win_y/2),(255,0,0),60)
 	write("press enter to continue",int(win_x/2),int(win_y/2)+50,(250,0,0),20)
+	write("press P to pause during the game",int(win_x/2),int(win_y/2)+80,(250,0,0),20)
 
 	disp(ship)
 	disp(ship2)
@@ -526,12 +527,22 @@ done=False
 
 count=0
 newweapon=weapon1
+paused=False
 
 #game
 while not done and not quit:
 	for event in pg.event.get():
 		if event.type == pg.QUIT:
 			done=True
+		if event.type == pg.KEYDOWN and event.key == pg.K_p:
+			paused = not paused
+
+	if paused:
+		write("PAUSED",int(win_x/2),int(win_y/2),(255,255,0),60)
+		write("press P to resume",int(win_x/2),int(win_y/2)+50,(255,255,0),20)
+		pg.display.flip()
+		clock.tick(60)
+		continue
 
 	pressed=pg.key.get_pressed()
 
